@@ -50,7 +50,10 @@ The scripts have deliberately separate responsibilities:
 
 - `create-dev-vm.sh` provisions the infrastructure
 - `setup-dev-shell.sh` configures the common developer environment
-- `setup-dev-project.sh` configures a project environment
+- `setup-dev-project.sh` configures a project environment or delegates to single-concern setup scripts
+- `setup-frontend.sh` scaffolds frontend projects (Vite + React, Angular)
+- `setup-backend.sh` scaffolds backend applications (Express, Laravel, Spring Boot) with optional local database
+- `setup-database.sh` provisions standalone database engines (PostgreSQL, MariaDB, MongoDB)
 - `delete-dev-vm.sh` completely removes a development VM
 
 ## VM Provisioning
@@ -262,6 +265,21 @@ The structure is intentionally kept modular.
     ├── delete-dev-vm.sh
     ├── setup-dev-shell.sh
     ├── setup-dev-project.sh
+    ├── setup-frontend.sh
+    ├── setup-backend.sh
+    ├── setup-database.sh
+    ├── bin/
+    │   ├── frontend/
+    │   │   ├── setup-angular.sh
+    │   │   └── setup-vite-react.sh
+    │   ├── backend/
+    │   │   ├── setup-express.sh
+    │   │   ├── setup-laravel.sh
+    │   │   └── setup-spring-boot.sh
+    │   └── database/
+    │       ├── setup-mariadb.sh
+    │       ├── setup-mongodb.sh
+    │       └── setup-postgresql.sh
     ├── templates/
     │   └── aliases
     └── lib/
@@ -397,6 +415,20 @@ The project setup script will prepare a development environment inside an existi
 To run the interactive project wizard:
 
     ./setup-dev-project.sh --vm 201
+
+Or use single-concern scripts directly for focused provisioning tasks:
+
+```bash
+# Direct framework / database scripts under bin/
+./bin/frontend/setup-angular.sh --vm 201 --name angular-app
+./bin/backend/setup-laravel.sh --vm 201 --name laravel-api
+./bin/database/setup-postgresql.sh --vm 201 --name myapp --version 17
+
+# High-level concern entry points
+./setup-database.sh --vm 201 --name myapp --engine postgresql --version 17
+./setup-frontend.sh --vm 201 --name frontend-app --framework vite-react
+./setup-backend.sh --vm 201 --name backend-api --framework express --db-engine postgresql --db-version 17
+```
 
 This launches a prompt sequence to gather options, outputting a summary of the configuration before starting configuration:
 

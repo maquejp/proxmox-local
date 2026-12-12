@@ -144,7 +144,53 @@ if [[ "$PROJECT_SOURCE" == "existing" ]]; then
 
 else
 
-    setup_new_project
+    case "$PROJECT_TYPE" in
+        frontend)
+            "${LIB_DIR}/../setup-frontend.sh" \
+                --vm "$VMID" \
+                --name "$PROJECT_NAME" \
+                --framework "$FRONTEND"
+            ;;
+        backend)
+            if [[ "$DATABASE_STRATEGY" == "local" ]]; then
+                "${LIB_DIR}/../setup-backend.sh" \
+                    --vm "$VMID" \
+                    --name "$PROJECT_NAME" \
+                    --framework "$BACKEND" \
+                    --db-engine "$DATABASE_ENGINE" \
+                    --db-version "$DATABASE_VERSION"
+            else
+                "${LIB_DIR}/../setup-backend.sh" \
+                    --vm "$VMID" \
+                    --name "$PROJECT_NAME" \
+                    --framework "$BACKEND"
+            fi
+            ;;
+        fullstack)
+            echo "Setting up Fullstack project (Backend + Frontend)..."
+            if [[ "$DATABASE_STRATEGY" == "local" ]]; then
+                "${LIB_DIR}/../setup-backend.sh" \
+                    --vm "$VMID" \
+                    --name "${PROJECT_NAME}-api" \
+                    --framework "$BACKEND" \
+                    --db-engine "$DATABASE_ENGINE" \
+                    --db-version "$DATABASE_VERSION"
+            else
+                "${LIB_DIR}/../setup-backend.sh" \
+                    --vm "$VMID" \
+                    --name "${PROJECT_NAME}-api" \
+                    --framework "$BACKEND"
+            fi
+
+            "${LIB_DIR}/../setup-frontend.sh" \
+                --vm "$VMID" \
+                --name "${PROJECT_NAME}-web" \
+                --framework "$FRONTEND"
+            ;;
+        *)
+            setup_new_project
+            ;;
+    esac
 
 fi
 
