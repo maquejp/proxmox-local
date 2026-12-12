@@ -15,7 +15,18 @@ install_system_packages() {
   run_remote bash -s <<'REMOTE'
 set -euo pipefail
 if command -v dnf >/dev/null 2>&1; then
-  sudo dnf upgrade --refresh -y
+  # Retry loop to handle concurrent DNF locks (e.g. cloud-init / packagekit / dnf-automatic)
+  for i in {1..10}; do
+    if sudo dnf upgrade --refresh -y; then
+      break
+    fi
+    if [ "$i" -eq 10 ]; then
+      echo "Failed to run dnf upgrade after 10 attempts." >&2
+      exit 1
+    fi
+    echo "DNF command failed (possibly locked or transient error), retrying in 5 seconds... (attempt $i/10)" >&2
+    sleep 5
+  done
 else
   echo "Error: dnf not found." >&2
   exit 1
@@ -27,7 +38,17 @@ REMOTE
 set -euo pipefail
 sudo dnf config-manager --enable crb
 if ! rpm -q epel-release >/dev/null 2>&1; then
-  sudo dnf install -y epel-release
+  for i in {1..10}; do
+    if sudo dnf install -y epel-release; then
+      break
+    fi
+    if [ "$i" -eq 10 ]; then
+      echo "Failed to install epel-release after 10 attempts." >&2
+      exit 1
+    fi
+    echo "DNF command failed, retrying in 5 seconds... (attempt $i/10)" >&2
+    sleep 5
+  done
 fi
 REMOTE
 
@@ -39,7 +60,17 @@ command -v git >/dev/null 2>&1 || packages+=(git)
 command -v bat >/dev/null 2>&1 || packages+=(bat)
 command -v rg >/dev/null 2>&1 || packages+=(ripgrep)
 if [[ ${#packages[@]} -gt 0 ]]; then
-  sudo dnf install -y "${packages[@]}"
+  for i in {1..10}; do
+    if sudo dnf install -y "${packages[@]}"; then
+      break
+    fi
+    if [ "$i" -eq 10 ]; then
+      echo "Failed to install packages after 10 attempts." >&2
+      exit 1
+    fi
+    echo "DNF command failed, retrying in 5 seconds... (attempt $i/10)" >&2
+    sleep 5
+  done
 else
   echo "git, bat and ripgrep already installed."
 fi
